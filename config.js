@@ -13,6 +13,10 @@ export const CONFIG = {
   },
 
   hoursInMonth: 720, // 30-day month
+    // Recommendation rule thresholds
+  rules: {
+    spikyPeakToAvg: 2, // traffic is "spiky" if peak >= 2 x average
+  },
 
   // ABES Cloud rate card (fictional)
   rates: {

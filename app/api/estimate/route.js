@@ -1,4 +1,5 @@
 import { estimate, validateWorkload } from "../../../lib/costEngine.js";
+import { recommend } from "../../../lib/recommend.js";
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +16,6 @@ export async function POST(request) {
     return Response.json({ error: "Invalid workload", details: errors }, { status: 400 });
   }
 
-  return Response.json(estimate(workload));
+  const result = estimate(workload);
+  return Response.json({ ...result, recommendation: recommend(workload, result) });
 }

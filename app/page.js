@@ -1,69 +1,165 @@
-import Image from "next/image";
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { TEMPLATES } from "../lib/templates.js";
+
+const inr = (n) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 export default function Home() {
+  const [form, setForm] = useState({
+    users: 500,
+    template: "college-erp",
+    traffic: TEMPLATES["college-erp"].values.join(", "),
+    storageGb: 100,
+    dataOutGb: 50,
+    needsOsControl: false,
+    dataOnCampus: false,
+  });
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+
+  function pickTemplate(key) {
+    setForm((f) => ({
+      ...f,
+      template: key,
+      traffic: key === "custom" ? f.traffic : TEMPLATES[key].values.join(", "),
+    }));
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setError("");
+    setResult(null);
+    setLoading(true);
+
+    const traffic = form.traffic
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s !== "")
+      .map(Number);
+
+    try {
+      const res = await fetch("/api/estimate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          users: Number(form.users),
+          traffic,
+          storageGb: Number(form.storageGb),
+          dataOutGb: Number(form.dataOutGb),
+          needsOsControl: form.needsOsControl,
+          dataOnCampus: form.dataOnCampus,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError((data.details || [data.error]).join(". "));
+      } else {
+        setResult(data);
+      }
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      <div className="card">
+        <h1>Describe your workload</h1>
+        <form onSubmit={submit}>
+          <div className="row">
+            <div>
+              <label>Number of users</label>
+              <input type="number" min="0" value={form.users} onChange={(e) => set("users", e.target.value)} />
+            </div>
+            <div>
+              <label>Traffic template</label>
+              <select value={form.template} onChange={(e) => pickTemplate(e.target.value)}>
+                {Object.entries(TEMPLATES).map(([key, t]) => (
+                  <option key={key} value={key}>{t.label}</option>
+                ))}
+                <option value="custom">Custom (type your own)</option>
+              </select>
+            </div>
+          </div>
+
+          <label>24-hour traffic (requests per second, hour 0 to 23, comma separated)</label>
+          <textarea
+            rows="3"
+            value={form.traffic}
+            onChange={(e) => setForm((f) => ({ ...f, traffic: e.target.value, template: "custom" }))}
+          />
+
+          <div className="row">
+            <div>
+              <label>Storage (GB)</label>
+              <input type="number" min="0" value={form.storageGb} onChange={(e) => set("storageGb", e.target.value)} />
+            </div>
+            <div>
+              <label>Data transfer out (GB per month)</label>
+              <input type="number" min="0" value={form.dataOutGb} onChange={(e) => set("dataOutGb", e.target.value)} />
+            </div>
+          </div>
+
+          <label className="check">
+            <input type="checkbox" checked={form.needsOsControl} onChange={(e) => set("needsOsControl", e.target.checked)} />
+            I need OS-level control
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={form.dataOnCampus} onChange={(e) => set("dataOnCampus", e.target.checked)} />
+            Data must stay on campus
+          </label>
+
+          <button type="submit" disabled={loading}>{loading ? "Calculating..." : "Get recommendation"}</button>
+        </form>
+        {error && <div className="error">{error}</div>}
+      </div>
+
+      {result && (
+        <>
+          <div className="card">
+            <h2>Recommendation</h2>
+            <div className="badges">
+              <span className="badge">Service model: {result.recommendation.serviceModel}</span>
+              <span className="badge">Deployment: {result.recommendation.deploymentModel}</span>
+            </div>
+            <ul>
+              {result.recommendation.reasons.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
+            <p className="hint">
+              Every rule is listed on <Link href="/how-we-decide">How we decide</Link>.
+            </p>
+          </div>
+
+          <div className="card">
+            <h2>Monthly cost (30-day month)</h2>
+            <table>
+              <thead>
+                <tr><th>Option</th><th>Compute</th><th>Storage</th><th>Transfer</th><th>Total</th></tr>
+              </thead>
+              <tbody>
+                {result.options.map((o) => (
+                  <tr key={o.option} className={o.option === result.cheapest ? "best" : ""}>
+                    <td>{o.option}{o.vmSize ? ` (${o.vmSize})` : ""}</td>
+                    <td>{inr(o.compute)}</td>
+                    <td>{inr(o.storage)}</td>
+                    <td>{inr(o.transfer)}</td>
+                    <td>{inr(o.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="hint">Green row = cheapest option: {result.cheapest}.</p>
+          </div>
+        </>
+      )}
+    </>
   );
 }
