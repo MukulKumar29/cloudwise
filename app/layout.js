@@ -14,6 +14,8 @@ export default function RootLayout({ children }) {
           <strong>CloudWise</strong>
           <Link href="/">Advisor</Link>
           <Link href="/how-we-decide">How we decide</Link>
+                    <Link href="/scenarios">Saved</Link>
+          <Link href="/compare">Compare</Link>
         </nav>
         <main className="container">{children}</main>
       </body>
