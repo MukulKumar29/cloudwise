@@ -22,3 +22,9 @@ th:first-child, td:first-child { text-align: left; }
 th { background: #eaf1fa; }
 tr.best { background: #e6f6ea; font-weight: 600; }
 .hint { color: #5a6c86; font-size: 14px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+.stat { background: #eaf1fa; border-radius: 8px; padding: 12px; text-align: center; }
+.stat b { display: block; font-size: 22px; color: #1d4e89; }
+.stat.bad b { color: #b32626; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; margin: 6px 0 12px; }
+.dot { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; }

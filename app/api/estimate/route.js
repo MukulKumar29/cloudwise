@@ -1,5 +1,6 @@
 import { estimate, validateWorkload } from "../../../lib/costEngine.js";
 import { recommend } from "../../../lib/recommend.js";
+import { simulate } from "../../../lib/elasticity.js";
 
 export const dynamic = "force-dynamic";
 
@@ -17,5 +18,11 @@ export async function POST(request) {
   }
 
   const result = estimate(workload);
-  return Response.json({ ...result, recommendation: recommend(workload, result) });
+  const onDemand = result.options.find((o) => o.option === "On-demand IaaS");
+
+  return Response.json({
+    ...result,
+    recommendation: recommend(workload, result),
+    simulation: simulate(workload.traffic, onDemand.vmSize),
+  });
 }

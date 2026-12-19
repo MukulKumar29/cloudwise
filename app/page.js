@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { TEMPLATES } from "../lib/templates.js";
+import ElasticityChart from "./components/ElasticityChart.js";
 
 const inr = (n) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -157,6 +158,52 @@ export default function Home() {
               </tbody>
             </table>
             <p className="hint">Green row = cheapest option: {result.cheapest}.</p>
+          </div>
+                    <div className="card">
+            <h2>Elasticity simulator</h2>
+            <p className="hint">
+              VM size: {result.simulation.vmLabel}, {result.simulation.capacity} req/s each. Scale-up delay: {result.simulation.delayHours} hour.
+            </p>
+
+            <div className="stats">
+              <div className="stat"><b>{result.simulation.wastePercent}%</b>over-provisioning waste with fixed peak capacity</div>
+              <div className="stat"><b>{inr(result.simulation.saved)}</b>saved per month by scaling</div>
+              <div className={result.simulation.breachHours.length ? "stat bad" : "stat"}>
+                <b>{result.simulation.breachHours.length}</b>SLA breach hours per day
+              </div>
+            </div>
+
+            <ElasticityChart sim={result.simulation} />
+
+            <div className="legend">
+              <span><i className="dot" style={{ background: "#1d4e89" }} />Instances serving</span>
+              <span><i className="dot" style={{ background: "#d64545" }} />Shortfall (scale-up delay)</span>
+              <span><i className="dot" style={{ background: "#e08a00" }} />Fixed provisioning for peak</span>
+            </div>
+
+            <p className="hint">
+              Fixed provisioning costs {inr(result.simulation.fixedCost)} per month; scaling costs {inr(result.simulation.scaledCost)}.
+            </p>
+
+            {result.simulation.breachHours.length === 0 ? (
+              <p>No SLA breaches: traffic never rises faster than the delay allows.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr><th>Breach hour</th><th>Needed</th><th>Serving</th><th>Shortfall</th></tr>
+                </thead>
+                <tbody>
+                  {result.simulation.breachHours.map((b) => (
+                    <tr key={b.hour}>
+                      <td>{String(b.hour).padStart(2, "0")}:00</td>
+                      <td>{b.needed}</td>
+                      <td>{b.serving}</td>
+                      <td>{b.shortfall}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </>
       )}
