@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ElasticityChart from "./ElasticityChart.js";
 import { inr } from "../../lib/format.js";
+import BreakEvenChart from "./BreakEvenChart.js";
 
 export default function Results({ result }) {
   const sim = result.simulation;
@@ -86,6 +87,31 @@ export default function Results({ result }) {
             </tbody>
           </table>
         )}
+      </div>
+            <div className="card">
+        <h2>Break-even: on-premise vs cloud</h2>
+        <p className="hint">
+          Cloud line = cheapest cloud option ({result.breakEven.cloudOption}, {inr(result.breakEven.cloudMonthly)} per month).
+          On-premise line = {result.breakEven.servers} server(s): {inr(result.breakEven.upfront)} upfront plus{" "}
+          {inr(result.breakEven.upkeep)} per month upkeep.
+        </p>
+        <div className="stats" style={{ gridTemplateColumns: "1fr" }}>
+          <div className="stat">
+            <b>
+              {result.breakEven.month === null
+                ? `Never within ${result.breakEven.horizon / 12} years`
+                : `Month ${result.breakEven.month}`}
+            </b>
+            {result.breakEven.month === null
+              ? "Cloud stays cheaper for the whole period"
+              : "On-premise becomes cheaper than cloud from this month"}
+          </div>
+        </div>
+        <BreakEvenChart be={result.breakEven} />
+        <div className="legend">
+          <span><i className="dot" style={{ background: "#1d4e89" }} />Cloud (cumulative)</span>
+          <span><i className="dot" style={{ background: "#e08a00" }} />On-premise (cumulative)</span>
+        </div>
       </div>
     </>
   );

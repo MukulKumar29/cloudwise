@@ -12,7 +12,8 @@ export const CONFIG = {
     scaleUpDelayHours: 1,   // new instance serves traffic from the next hour
   },
 
-  hoursInMonth: 720, // 30-day month
+  hoursInMonth: 720,
+    breakEvenHorizonMonths: 120, // chart covers 10 years // 30-day month
     // Recommendation rule thresholds
   rules: {
     spikyPeakToAvg: 2, // traffic is "spiky" if peak >= 2 x average
